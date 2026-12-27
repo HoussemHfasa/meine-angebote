@@ -35,6 +35,7 @@ main{padding:10px;max-width:1100px;margin:0 auto}
 .name{font-weight:600;margin-top:2px;overflow-wrap:anywhere}
 .sub{color:var(--muted);font-size:12px}
 .good{color:var(--green);font-size:12px;font-weight:700}
+.coupon{margin-top:4px;border:1px dashed var(--green);border-radius:8px;padding:3px 6px;color:var(--green);font-size:12px;font-weight:700}
 .warn{font-size:12px;font-weight:600}
 .shop{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase}
 .group h2{font-size:15px;margin:16px 0 6px}
@@ -116,6 +117,15 @@ function priceLine(o) {
   return p;
 }
 
+const title = o => ((o.brand || "") + " " + o.name).trim().toLowerCase();
+const fits = (c, o) => c.match && c.shop === o.shop && c.end >= new Date().toLocaleDateString("sv") && new RegExp(c.match).test(title(o));
+function couponLine(o) {
+  const c = coupons.find(c => fits(c, o));
+  if (!c) return null;
+  const what = c.value === "gratis" ? "GRATIS mit Coupon" : "Dazu Coupon " + c.value;
+  return el("div", "coupon", [what, c.note, "Bedingungen in der App prüfen"].filter(Boolean).join(" · "));
+}
+
 function card(o) {
   const c = el("article", "card"), pic = el("div", "pic"), info = el("div", "info");
   const add = el("button", "add");
@@ -135,6 +145,8 @@ function card(o) {
   if (o.off >= 10) pic.append(el("span", "tag", "-" + o.off + " %"));
   pic.append(add);
   info.append(el("div", "shop", o.shop), priceLine(o), el("div", "name", [o.brand, o.name].filter(Boolean).join(" ")));
+  const coupon = couponLine(o);
+  if (coupon) info.append(coupon);
   if (o.app) info.append(el("div", "sub", "Nur mit App" + (o.without_app ? ", sonst " + euro(o.without_app) : "")));
   if (o.cheap) info.append(el("div", "good", o.cheap + " % billiger als ähnliche Angebote"));
   if (o.vs) info.append(el("div", "warn", o.vs.same
@@ -180,6 +192,8 @@ function showList() {
       }
       del.type = "button"; del.setAttribute("aria-label", "Löschen: " + x.name);
       del.onclick = e => { e.preventDefault(); list.splice(list.indexOf(x), 1); save(); showList(); };
+      const coupon = couponLine(x);
+      if (coupon) info.append(coupon);
       row.append(box);
       if (x.img) row.append(picture(x));
       row.append(info, del);
@@ -202,6 +216,8 @@ function showCoupons() {
     mine.forEach(c => {
       const row = el("div", "item" + (c.value === "gratis" ? " free" : "")), info = el("div", "info");
       info.append(el("div", "name", c.title), el("div", "sub", [c.note, "bis " + day(c.end)].filter(Boolean).join(" · ")));
+      data.offers.filter(o => fits(c, o)).forEach(o =>
+        info.append(el("div", "good", "Auch im Angebot: " + [o.brand, o.name].filter(Boolean).join(" ") + " " + euro(o.price))));
       row.append(el("div", "value", c.value), info);
       g.append(row);
     });
@@ -228,6 +244,8 @@ $("#tabCoupons").onclick = () => tab("coupons");
 fetch("coupons.json", {cache: "no-cache"}).then(r => r.json()).then(j => {
   coupons = j;
   if (!$("#coupons").hidden) showCoupons();
+  else if (!$("#list").hidden) showList();
+  else if (data.offers.length) showOffers();
 });
 $("#search").oninput = refresh;
 $("#more").onclick = () => { limit += 60; showOffers(); };

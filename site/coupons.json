@@ -4,21 +4,24 @@
   "value": "gratis",
   "title": "Bauernbaguette oder Ciabatta",
   "note": "ab 5 € Einkauf",
-  "end": "2027-01-02"
+  "end": "2027-01-02",
+  "match": "^(bauern)?(baguette|ciabatta)$"
  },
  {
   "shop": "Lidl",
   "value": "gratis",
   "title": "Snack Day Chips Paprika oder Flips",
   "note": "ab 5 € Einkauf",
-  "end": "2027-01-02"
+  "end": "2027-01-02",
+  "match": "snack ?day.*(chips.*paprika|flips)"
  },
  {
   "shop": "Lidl",
   "value": "gratis",
   "title": "Burg Schöneck Sekt",
   "note": "ab 10 € Einkauf",
-  "end": "2027-01-02"
+  "end": "2027-01-02",
+  "match": "burg sch(ö|oe)neck"
  },
  {
   "shop": "Lidl",
@@ -32,104 +35,119 @@
   "value": "-18 %",
   "title": "Metzgerfrisch Hähnchen-Geschnetzeltes",
   "note": "",
-  "end": "2027-01-02"
+  "end": "2027-01-02",
+  "match": "hähnchen.?geschnetzeltes"
  },
  {
   "shop": "Lidl",
   "value": "-15 %",
   "title": "Zitronen",
   "note": "",
-  "end": "2027-01-02"
+  "end": "2027-01-02",
+  "match": "\\bzitronen$"
  },
  {
   "shop": "Lidl",
   "value": "-15 %",
   "title": "Crownfield Cornflakes",
   "note": "",
-  "end": "2027-01-02"
+  "end": "2027-01-02",
+  "match": "crownfield.*corn.?flakes"
  },
  {
   "shop": "Lidl",
   "value": "-15 %",
   "title": "Kania Jodsalz mit Fluorid",
   "note": "",
-  "end": "2027-01-02"
+  "end": "2027-01-02",
+  "match": "jodsalz"
  },
  {
   "shop": "Lidl",
   "value": "-15 %",
   "title": "Chef Select Dürüm",
   "note": "",
-  "end": "2027-01-02"
+  "end": "2027-01-02",
+  "match": "dürüm"
  },
  {
   "shop": "Lidl",
   "value": "-15 %",
   "title": "Simit Sesamring",
   "note": "",
-  "end": "2027-01-02"
+  "end": "2027-01-02",
+  "match": "sesamring|simit"
  },
  {
   "shop": "Lidl",
   "value": "-15 %",
   "title": "Dovgan Körniger Frischkäse",
   "note": "",
-  "end": "2027-01-02"
+  "end": "2027-01-02",
+  "match": "dovgan.*frischkäse"
  },
  {
   "shop": "Lidl",
   "value": "-15 %",
   "title": "Sanella",
   "note": "",
-  "end": "2027-01-02"
+  "end": "2027-01-02",
+  "match": "sanella"
  },
  {
   "shop": "Lidl",
   "value": "-10 %",
   "title": "Milbona Fettarmer Kefir",
   "note": "",
-  "end": "2027-01-02"
+  "end": "2027-01-02",
+  "match": "milbona.*fettarm.*kefir"
  },
  {
   "shop": "Lidl",
   "value": "-10 %",
   "title": "Frische Eier aus Bodenhaltung",
   "note": "",
-  "end": "2027-01-02"
+  "end": "2027-01-02",
+  "match": "eier.*bodenhaltung"
  },
  {
   "shop": "Lidl",
   "value": "-10 %",
   "title": "Baresa Tomatenmark",
   "note": "",
-  "end": "2027-01-02"
+  "end": "2027-01-02",
+  "match": "baresa.*tomatenmark"
  },
  {
   "shop": "Lidl",
   "value": "-10 %",
   "title": "Nautica Lachsforelle",
   "note": "",
-  "end": "2027-01-02"
+  "end": "2027-01-02",
+  "match": "nautica.*lachsforelle"
  },
  {
   "shop": "Lidl",
   "value": "-10 %",
   "title": "I Love Milka Pralinés",
   "note": "",
-  "end": "2027-01-02"
+  "end": "2027-01-02",
+  "match": "milka.*pralin"
  },
  {
   "shop": "Lidl",
   "value": "-10 %",
   "title": "Milbona Ayran",
   "note": "",
-  "end": "2027-01-02"
+  "end": "2027-01-02",
+  "match": "milbona.*ayran"
  },
  {
   "shop": "Lidl",
   "value": "-10 %",
   "title": "Schokobrötchen",
   "note": "",
-  "end": "2027-01-02"
+  "end": "2027-01-02",
+  "match": "schokobrötchen"
  }
 ]
