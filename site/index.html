@@ -111,7 +111,7 @@ const el = (tag, cls, text) => {
 };
 const picture = o => {
   const i = el("img");
-  i.src = o.img; i.alt = o.name; i.loading = "lazy"; i.referrerPolicy = "no-referrer";
+  i.src = o.img; i.alt = o.name || o.title; i.loading = "lazy"; i.referrerPolicy = "no-referrer";
   return i;
 };
 const store = () => {
@@ -223,19 +223,47 @@ function card(o) {
   return c;
 }
 
+const couponText = c => [c.value === "gratis" ? "GRATIS mit Coupon" : "Coupon " + c.value, c.note].filter(Boolean).join(" · ");
+// A free coupon whose product is not on offer this week gets its own card.
+function couponCard(c) {
+  const card = el("article", "card"), pic = el("div", "pic"), info = el("div", "info");
+  const add = el("button", "add"), id = "coupon-" + c.shop + "-" + c.title;
+  const paint = () => {
+    const on = list.some(x => x.id === id);
+    add.textContent = on ? "✓" : "+";
+    add.setAttribute("aria-pressed", on);
+    add.setAttribute("aria-label", (on ? "Von der Liste nehmen: " : "Auf die Liste: ") + c.title);
+  };
+  add.onclick = () => {
+    const x = list.find(x => x.id === id);
+    x ? removeItem(x) : addItem({id, shop: c.shop, name: c.title, img: c.img, note: couponText(c), end: c.end});
+    save(); paint();
+  };
+  paint();
+  if (c.img) pic.append(picture(c));
+  pic.append(add);
+  info.append(el("div", "shop", c.shop), el("div", "price", "GRATIS"), el("div", "name", c.title),
+    el("div", "coupon", couponText(c)), el("div", "sub", "bis " + day(c.end)));
+  card.append(pic, info);
+  return card;
+}
+const rank = o => { const c = coupons.find(c => fits(c, o)); return !c ? 0 : c.value === "gratis" ? 2 : 1; };
+
 function showOffers() {
   const q = $("#search").value.trim().toLowerCase();
   const today = new Date().toLocaleDateString("sv");
   const found = data.offers.filter(o =>
     (!shop || o.shop === shop) &&
-    (!flags.fav || o.fav) &&
+    (!flags.fav || o.fav || rank(o)) &&
     (!flags.deal || o.cheap) &&
     (!flags.food || o.food) &&
     (!o.end || o.end >= today) &&
     (!q || (o.brand + " " + o.name + " " + o.desc).toLowerCase().includes(q)));
-  found.sort((a, b) => data.shops.indexOf(a.shop) - data.shops.indexOf(b.shop) || (flags.deal ? b.cheap - a.cheap : b.fav - a.fav || b.off - a.off));
-  $("#grid").replaceChildren(...found.slice(0, limit).map(card));
-  if (!found.length) $("#grid").append(el("p", "note", "Nichts gefunden."));
+  found.sort((a, b) => data.shops.indexOf(a.shop) - data.shops.indexOf(b.shop) || (flags.deal ? b.cheap - a.cheap : rank(b) - rank(a) || b.fav - a.fav || b.off - a.off));
+  const free = !flags.fav || flags.deal ? [] : coupons.filter(c => c.value === "gratis" && c.end >= today &&
+    (!shop || c.shop === shop) && (!q || c.title.toLowerCase().includes(q)) && !data.offers.some(o => fits(c, o)));
+  $("#grid").replaceChildren(...free.map(couponCard), ...found.slice(0, limit).map(card));
+  if (!found.length && !free.length) $("#grid").append(el("p", "note", "Nichts gefunden."));
   $("#more").hidden = found.length <= limit;
   $("#more").textContent = "Mehr anzeigen (" + (found.length - limit) + ")";
 }
@@ -259,6 +287,7 @@ function showList() {
       del.onclick = e => { e.preventDefault(); removeItem(x); save(); showList(); };
       const coupon = couponLine(x);
       if (coupon) info.append(coupon);
+      if (x.note) info.append(...(coupon ? [] : [el("div", "coupon", x.note)]), el("div", "sub", x.end < today ? "Coupon abgelaufen" : "bis " + day(x.end)));
       row.append(box);
       if (x.img) row.append(picture(x));
       row.append(info, del);
@@ -283,7 +312,9 @@ function showCoupons() {
       info.append(el("div", "name", c.title), el("div", "sub", [c.note, "bis " + day(c.end)].filter(Boolean).join(" · ")));
       data.offers.filter(o => fits(c, o)).forEach(o =>
         info.append(el("div", "good", "Auch im Angebot: " + [o.brand, o.name].filter(Boolean).join(" ") + " " + euro(o.price))));
-      row.append(el("div", "value", c.value), info);
+      row.append(el("div", "value", c.value));
+      if (c.img) row.append(picture(c));
+      row.append(info);
       g.append(row);
     });
     if (!mine.length) g.append(el("div", "sub", "Keine aktuellen Coupons eingetragen. Schau in die App."));

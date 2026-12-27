@@ -5,7 +5,8 @@
   "title": "Bauernbaguette oder Ciabatta",
   "note": "ab 5 € Einkauf",
   "end": "2027-01-02",
-  "match": "^(bauern)?(baguette|ciabatta)$"
+  "match": "^(bauern)?(baguette|ciabatta)$",
+  "img": "https://static-coupons.lidlplus.com/images/promotions/DE/c3e104ed-d952-4363-8f52-b0b1539b91c6.jpg?t=1797418035"
  },
  {
   "shop": "Lidl",
@@ -13,7 +14,8 @@
   "title": "Snack Day Chips Paprika oder Flips",
   "note": "ab 5 € Einkauf",
   "end": "2027-01-02",
-  "match": "snack ?day.*(chips.*paprika|flips)"
+  "match": "snack ?day.*(chips.*paprika|flips)",
+  "img": "https://static-coupons.lidlplus.com/images/promotions/DE/86316c44-cc61-4338-a9b7-586cddbc531b.jpg?t=1797417966"
  },
  {
   "shop": "Lidl",
@@ -21,14 +23,16 @@
   "title": "Burg Schöneck Sekt",
   "note": "ab 10 € Einkauf",
   "end": "2027-01-02",
-  "match": "burg sch(ö|oe)neck"
+  "match": "burg sch(ö|oe)neck",
+  "img": "https://static-coupons.lidlplus.com/images/promotions/DE/0f5d2a63-4eae-409c-93e8-393390a59c39.jpg?t=1797418054"
  },
  {
   "shop": "Lidl",
   "value": "-4 €",
   "title": "auf den ganzen Einkauf",
   "note": "ab 40 € Einkauf",
-  "end": "2027-01-02"
+  "end": "2027-01-02",
+  "img": "https://static-coupons.lidlplus.com/images/promotions/DE/580f4039-5c6c-4c7a-9061-d4fc84928447.jpg?t=1797417864"
  },
  {
   "shop": "Lidl",
@@ -36,7 +40,8 @@
   "title": "Metzgerfrisch Hähnchen-Geschnetzeltes",
   "note": "",
   "end": "2027-01-02",
-  "match": "hähnchen.?geschnetzeltes"
+  "match": "hähnchen.?geschnetzeltes",
+  "img": "https://static-coupons.lidlplus.com/images/promotions/DE/18cb0050-6913-44c9-bd21-df90aa4793ab.png?t=1754657069"
  },
  {
   "shop": "Lidl",
@@ -44,7 +49,8 @@
   "title": "Zitronen",
   "note": "",
   "end": "2027-01-02",
-  "match": "\\bzitronen$"
+  "match": "\\bzitronen$",
+  "img": "https://static-coupons.lidlplus.com/images/promotions/DE/400ccab7-417a-4b57-939e-b5d243cf41e1.jpeg?t=1782823792"
  },
  {
   "shop": "Lidl",
@@ -52,7 +58,8 @@
   "title": "Crownfield Cornflakes",
   "note": "",
   "end": "2027-01-02",
-  "match": "crownfield.*corn.?flakes"
+  "match": "crownfield.*corn.?flakes",
+  "img": "https://static-coupons.lidlplus.com/images/promotions/DE/51c7b264-57a8-4ced-a8c5-b23673067f99.jpeg?t=1751868903"
  },
  {
   "shop": "Lidl",
@@ -60,7 +67,8 @@
   "title": "Kania Jodsalz mit Fluorid",
   "note": "",
   "end": "2027-01-02",
-  "match": "jodsalz"
+  "match": "jodsalz",
+  "img": "https://static-coupons.lidlplus.com/images/promotions/DE/42e04340-1f07-4b21-a6be-65ba6defd67f.jpg?t=1765271351"
  },
  {
   "shop": "Lidl",
@@ -68,7 +76,8 @@
   "title": "Chef Select Dürüm",
   "note": "",
   "end": "2027-01-02",
-  "match": "dürüm"
+  "match": "dürüm",
+  "img": "https://static-coupons.lidlplus.com/images/promotions/DE/7a8ff652-c068-4889-a25e-7ab2066df574.jpeg?t=1790089115"
  },
  {
   "shop": "Lidl",
@@ -76,7 +85,8 @@
   "title": "Simit Sesamring",
   "note": "",
   "end": "2027-01-02",
-  "match": "sesamring|simit"
+  "match": "sesamring|simit",
+  "img": "https://static-coupons.lidlplus.com/images/promotions/DE/fd1bfaf3-934a-4ac3-9b46-a084d562d20f.jpeg?t=1790089066"
  },
  {
   "shop": "Lidl",
@@ -84,7 +94,8 @@
   "title": "Dovgan Körniger Frischkäse",
   "note": "",
   "end": "2027-01-02",
-  "match": "dovgan.*frischkäse"
+  "match": "dovgan.*frischkäse",
+  "img": "https://static-coupons.lidlplus.com/images/promotions/DE/2cc1bc17-3ba2-4dbd-b3eb-72baa59045bd.jpeg?t=1775646446"
  },
  {
   "shop": "Lidl",
@@ -92,7 +103,8 @@
   "title": "Sanella",
   "note": "",
   "end": "2027-01-02",
-  "match": "sanella"
+  "match": "sanella",
+  "img": "https://static-coupons.lidlplus.com/images/promotions/DE/dc47d89a-505e-4596-876e-863e31fc4619.jpeg?t=1775646450"
  },
  {
   "shop": "Lidl",
@@ -100,7 +112,8 @@
   "title": "Milbona Fettarmer Kefir",
   "note": "",
   "end": "2027-01-02",
-  "match": "milbona.*fettarm.*kefir"
+  "match": "milbona.*fettarm.*kefir",
+  "img": "https://static-coupons.lidlplus.com/images/promotions/DE/90a6d179-fa7f-4593-ae3f-bf63ae61883d.jpeg?t=1782854444"
  },
  {
   "shop": "Lidl",
@@ -108,7 +121,8 @@
   "title": "Frische Eier aus Bodenhaltung",
   "note": "",
   "end": "2027-01-02",
-  "match": "eier.*bodenhaltung"
+  "match": "eier.*bodenhaltung",
+  "img": "https://static-coupons.lidlplus.com/images/promotions/DE/7e78602b-93c9-4fd2-a99b-70a3dc0a778c.jpeg?t=1751868292"
  },
  {
   "shop": "Lidl",
@@ -116,7 +130,8 @@
   "title": "Baresa Tomatenmark",
   "note": "",
   "end": "2027-01-02",
-  "match": "baresa.*tomatenmark"
+  "match": "baresa.*tomatenmark",
+  "img": "https://static-coupons.lidlplus.com/images/promotions/DE/5d30028b-0adc-4364-9fc4-1add5a08a447.jpeg?t=1751017777"
  },
  {
   "shop": "Lidl",
@@ -124,7 +139,8 @@
   "title": "Nautica Lachsforelle",
   "note": "",
   "end": "2027-01-02",
-  "match": "nautica.*lachsforelle"
+  "match": "nautica.*lachsforelle",
+  "img": "https://static-coupons.lidlplus.com/images/promotions/DE/69d15a2c-b689-466f-bd92-8fbcd4e5ece9.png?t=1763119132"
  },
  {
   "shop": "Lidl",
@@ -132,7 +148,8 @@
   "title": "I Love Milka Pralinés",
   "note": "",
   "end": "2027-01-02",
-  "match": "milka.*pralin"
+  "match": "milka.*pralin",
+  "img": "https://static-coupons.lidlplus.com/images/promotions/DE/cd343a1b-c62a-49c4-8919-194bf5123fd0.jpeg?t=1773414774"
  },
  {
   "shop": "Lidl",
@@ -140,7 +157,8 @@
   "title": "Milbona Ayran",
   "note": "",
   "end": "2027-01-02",
-  "match": "milbona.*ayran"
+  "match": "milbona.*ayran",
+  "img": "https://static-coupons.lidlplus.com/images/promotions/DE/12175c67-2415-45b5-8253-ad2dc6427260.jpeg?t=1790091977"
  },
  {
   "shop": "Lidl",
@@ -148,6 +166,7 @@
   "title": "Schokobrötchen",
   "note": "",
   "end": "2027-01-02",
-  "match": "schokobrötchen"
+  "match": "schokobrötchen",
+  "img": "https://static-coupons.lidlplus.com/images/promotions/DE/8c40b571-08d3-481e-984c-e18be8b59bc0.jpeg?t=1790091873"
  }
 ]
