@@ -95,6 +95,30 @@ def brochures(slug, day):
     return list(dict.fromkeys(found))
 
 
+# The "Schoko & Veggie-Gummis" section: premium chocolate brands, and gummies that
+# are labelled vegetarian or vegan (Katjes makes no gelatine sweets).
+PREMIUM_CHOCOLATE = re.compile(
+    r"ferrero|raffaello|\brocher\b|mon ch[ée]ri|giotto|k[üu]sschen|lindt|lindor|\bmerci\b|"
+    r"toblerone|godiva|niederegger|guylian|leonidas", re.I)
+NOT_CHOCOLATE = re.compile(r"nutella|brotaufstrich", re.I)
+GUMMY = re.compile(r"gummi|gummib|lakritz|weingumm|katjes", re.I)
+# Chocolate with alcohol is left out.
+ALCOHOL = re.compile(
+    r"mon ch[ée]ri|alkohol(?!frei)|likör|\brum|cognac|weinbrand|brandy|whisk|champagne|"
+    r"sekt|marc de|kirschwasser|edelkirsch", re.I)
+VEGGIE = re.compile(r"vegan|vegetar|veggie|katjes", re.I)
+
+
+def treat_kind(title, text):
+    """"schoko", "gummi" or "" for an offer's brand and name, and its full text."""
+    if GUMMY.search(title) and VEGGIE.search(text) and not re.search(r"gelatine|schwein", text, re.I):
+        return "gummi"
+    if (PREMIUM_CHOCOLATE.search(title) and not NOT_CHOCOLATE.search(title)
+            and not ALCOHOL.search(f"{title} {text}".replace("ohne Alkohol", ""))):
+        return "schoko"
+    return ""
+
+
 def is_pork(text):
     if CERTAIN_PORK.search(text):
         return True
@@ -193,7 +217,8 @@ def parse(content, shop):
     brand = first.get("brandName") or ""
     full_desc = desc = " ".join(d.get("paragraph", "") for d in first.get("description") or [])
     every_name = " ".join(f'{p.get("brandName") or ""} {p.get("name") or ""}' for p in products)
-    if is_pork(f"{every_name} {desc}"):
+    treat = treat_kind(f"{brand} {name}", f"{every_name} {full_desc}")
+    if treat != "gummi" and is_pork(f"{every_name} {desc}"):
         return None
     old = deals.get("RECOMMENDED_RETAIL_PRICE") or deals.get("REGULAR_PRICE")
     if app and sale and not old:
@@ -234,6 +259,7 @@ def parse(content, shop):
         "end": local_day(validity["endDate"], 1) if validity.get("endDate") else "",
         "food": "Lebensmittel und Getränke" in categories,
         "fav": is_favourite(name, brand, full_desc),
+        "treat": treat,
     }
 
 
@@ -258,7 +284,7 @@ def main():
     ours = {shop for shop, _ in SHOPS}
     # One card per product when a leaflet shows the same offer twice.
     listed = list({(o["shop"], o["brand"], o["name"], o["price"]): o
-                   for o in everything if o["shop"] in ours}.values())
+                   for o in everything if o["shop"] in ours or o["treat"]}.values())
     print("very cheap:", sum(bool(o["cheap"]) for o in listed))
     if sum(1 for shop, _ in SHOPS if counts[shop]) < 3:
         sys.exit("Too few shops returned offers; keeping the last published page.")
