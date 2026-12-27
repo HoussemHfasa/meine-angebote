@@ -60,7 +60,7 @@ main{padding:10px;max-width:1100px;margin:0 auto}
     <input type="search" id="search" placeholder="Produkt suchen">
     <div class="row" id="shops"></div>
     <div class="row">
-      <button class="chip" data-flag="fav" aria-pressed="false">Für mich</button>
+      <button class="chip" data-flag="fav" aria-pressed="true">Für mich</button>
       <button class="chip" data-flag="deal" aria-pressed="false">Sehr günstig (verglichen)</button>
       <button class="chip" data-flag="food" aria-pressed="true">Nur Essen &amp; Trinken</button>
     </div>
@@ -83,7 +83,7 @@ main{padding:10px;max-width:1100px;margin:0 auto}
 const $ = s => document.querySelector(s);
 const KEY = "meineListe";
 let data = {offers: [], shops: []}, shop = "", limit = 60;
-const flags = {fav: false, deal: false, food: true};
+const flags = {fav: true, deal: false, food: true};
 let list = [];
 try { list = JSON.parse(localStorage.getItem(KEY)) || []; } catch {}
 

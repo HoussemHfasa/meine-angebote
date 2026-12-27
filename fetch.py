@@ -21,12 +21,41 @@ COMPARE_ONLY = [("Aldi Nord", "Aldi-Nord"), ("Penny", "Penny-Markt"), ("REWE", "
 CHEAP = 0.7  # "very cheap": price per kg/litre at most 70 % of the middle price of its kind
 UUID = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
 
-# Products bought often. Matched against name and brand.
+# Products bought often. Fruit and vegetables must be the whole product name, so
+# that "Trauben" does not match grape juice.
+PRODUCE = set("""paprika spitzpaprika petersilie tomaten strauchtomaten rispentomaten cherrytomaten
+    dattelcherrytomaten banane bananen möhren karotten knoblauch gurke gurken salatgurke salatgurken
+    minigurken birne birnen trauben tafeltrauben spinat blattspinat babyspinat radieschen clementinen
+    orangen kiwi plattpfirsiche mango avocado champignons zitronen suppengrün lauchzwiebeln romana
+    romanasalatherzen salatherzen zwiebeln kirschen erdbeeren himbeeren fenchel minze""".split())
+DESCRIBING = set("""bio deutsche deutsches frische frischer helle hell dunkle dunkel rote rot grüne
+    grün gelbe gelb kernlos kernlose mini lose strauch rispen cherry dattel spitz kg gold rocha
+    conference mix bunt süße""".split())
+# Other products, by brand and name.
 FAVOURITES = re.compile(
-    r"paprika|petersilie|tomate|milch\b|banane|möhre|knoblauch|spinat|baguette|ciabatta|"
-    r"hähnchen|birne|gurke|\beier\b|freilandeier|trauben|thunfisch|kichererbse|ayran|kefir|"
-    r"skyr|buko|champignon|zitrone|wraps|pita|avocado|mango|suppengrün|oliven|brötchen|"
-    r"pepsi|coca|7up|kiwi", re.I)
+    r"frischmilch|frische (voll|weide|land)?milch|müllermilch|ayran|kefir|buttermilch|\bskyr\b|"
+    r"\beier\b(?!.?(likör|nudeln|salat|spätzle))|tomatenmark|kichererbsen|kidney.?bohnen|"
+    r"hähnchen.?(brust|mini|innen)|thunfisch.?steak|\bbaguettes?\b|baguette parisienne|"
+    r"ciabatta|pita|wraps|blätterteig|cr[eè]me fra[iî]che|buko|philadelphia|"
+    r"lay.?s (classic|gesalzen)", re.I)
+# Words that show a match is a different product.
+NOT_FAVOURITE = re.compile(r"plombir|quarkcreme|mortadella|bunte eier", re.I)
+# Soft drinks: these brands, only in bottles of 1 litre or more.
+DRINKS = re.compile(r"7.?up|pepsi|coca.?cola|schwip", re.I)
+BIG_BOTTLE = re.compile(r"\b(1|1[,.]\d+|2)\s*-?\s*(l\b|liter)", re.I)
+
+
+def is_favourite(name, brand, desc):
+    words = re.findall(r"[a-zäöüß]+", name.lower())
+    if any(w in PRODUCE for w in words) and all(w in PRODUCE | DESCRIBING for w in words):
+        return True
+    title = f"{brand} {name}"
+    if NOT_FAVOURITE.search(title):
+        return False
+    if DRINKS.search(title):
+        return bool(BIG_BOTTLE.search(desc))
+    return bool(FAVOURITES.search(title))
+
 
 # Pork filter. Goes by name and description, so it cannot be complete.
 PORK = re.compile(
@@ -189,7 +218,7 @@ def parse(content, shop):
         "start": local_day(validity["startDate"], 2) if validity.get("startDate") else "",
         "end": local_day(validity["endDate"], 1) if validity.get("endDate") else "",
         "food": "Lebensmittel und Getränke" in categories,
-        "fav": bool(FAVOURITES.search(f"{brand} {name}")),
+        "fav": is_favourite(name, brand, desc),
     }
 
 
