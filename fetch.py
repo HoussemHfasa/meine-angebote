@@ -42,7 +42,9 @@ FAVOURITES = re.compile(
 NOT_FAVOURITE = re.compile(r"plombir|quarkcreme|mortadella|bunte eier", re.I)
 # Soft drinks: these brands, only in bottles of 1 litre or more.
 DRINKS = re.compile(r"7.?up|pepsi|coca.?cola|schwip", re.I)
-BIG_BOTTLE = re.compile(r"\b(1|1[,.]\d+|2)\s*-?\s*(l\b|liter)", re.I)
+# "1 l = 1.43" is a price per litre, not a bottle size.
+BIG_BOTTLE = re.compile(r"(?<![,.\d])(1|1[,.]\d+|2)\s*-?\s*(l\b|liter)(?!\s*=)", re.I)
+SMALL_PACK = re.compile(r"0[,.](2|25|33|5)\s*-?\s*(l\b|liter)|\bdosen?\b", re.I)
 
 
 def is_favourite(name, brand, desc):
@@ -53,7 +55,7 @@ def is_favourite(name, brand, desc):
     if NOT_FAVOURITE.search(title):
         return False
     if DRINKS.search(title):
-        return bool(BIG_BOTTLE.search(desc))
+        return bool(BIG_BOTTLE.search(desc)) and not SMALL_PACK.search(desc)
     return bool(FAVOURITES.search(title))
 
 
@@ -189,7 +191,7 @@ def parse(content, shop):
     first = products[0]
     name = first.get("name") or ""
     brand = first.get("brandName") or ""
-    desc = " ".join(d.get("paragraph", "") for d in first.get("description") or [])
+    full_desc = desc = " ".join(d.get("paragraph", "") for d in first.get("description") or [])
     every_name = " ".join(f'{p.get("brandName") or ""} {p.get("name") or ""}' for p in products)
     if is_pork(f"{every_name} {desc}"):
         return None
@@ -218,7 +220,7 @@ def parse(content, shop):
         "start": local_day(validity["startDate"], 2) if validity.get("startDate") else "",
         "end": local_day(validity["endDate"], 1) if validity.get("endDate") else "",
         "food": "Lebensmittel und Getränke" in categories,
-        "fav": is_favourite(name, brand, desc),
+        "fav": is_favourite(name, brand, full_desc),
     }
 
 

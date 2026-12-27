@@ -19,7 +19,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .row{display:flex;gap:6px;overflow-x:auto;margin-top:8px;scrollbar-width:none}
 .chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;white-space:nowrap}
 .chip[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
-.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
 .tabs .chip{text-align:center}
 main{padding:10px;max-width:1100px;margin:0 auto}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
@@ -45,6 +45,8 @@ main{padding:10px;max-width:1100px;margin:0 auto}
 .item.done{opacity:.55}.item.done .name{text-decoration:line-through}
 .del{border:0;background:none;color:var(--muted);font-size:22px;padding:8px}
 .wide{margin-top:12px;width:100%}
+.value{flex:none;min-width:64px;text-align:center;font-weight:800;font-size:17px;color:var(--red)}
+.item.free{border-color:var(--green)}.item.free .value{color:var(--green);text-transform:uppercase}
 .note{color:var(--muted);text-align:center;margin:24px 8px;font-size:13px}
 [hidden]{display:none!important}
 </style>
@@ -54,7 +56,8 @@ main{padding:10px;max-width:1100px;margin:0 auto}
   <h1>Meine Angebote <small id="stand"></small></h1>
   <div class="tabs">
     <button class="chip" id="tabOffers" aria-pressed="true">Angebote</button>
-    <button class="chip" id="tabList" aria-pressed="false">Meine Liste (<span id="count">0</span>)</button>
+    <button class="chip" id="tabList" aria-pressed="false">Liste (<span id="count">0</span>)</button>
+    <button class="chip" id="tabCoupons" aria-pressed="false">Coupons</button>
   </div>
   <div id="filters">
     <input type="search" id="search" placeholder="Produkt suchen">
@@ -76,6 +79,7 @@ main{padding:10px;max-width:1100px;margin:0 auto}
     <div id="items"></div>
     <button class="chip wide" id="clear">Gekaufte entfernen</button>
   </section>
+  <section id="coupons" hidden></section>
   <p class="note">„Sehr günstig“: Preis pro kg oder Liter mindestens 30 % unter dem mittleren Angebotspreis ähnlicher Produkte, auch aus den Prospekten von Aldi Nord, Penny und REWE. Ähnlich heißt nicht gleich: Qualität und Sorte selbst prüfen.</p>
   <p class="note">Angebote aus den Prospekten auf <a href="https://www.kaufda.de">kaufDA</a>, Raum Berlin 10318. Preise und Verfügbarkeit ohne Gewähr. Schweinefleisch wird anhand des Namens ausgeblendet: bitte trotzdem die Zutaten prüfen.</p>
 </main>
@@ -187,18 +191,44 @@ function showList() {
   if (!groups.length) $("#items").append(el("p", "note", "Noch nichts auf der Liste. Tippe bei einem Angebot auf +."));
 }
 
-function tab(isList) {
-  $("#list").hidden = !isList;
-  $("#offers").hidden = $("#filters").hidden = isList;
-  $("#tabList").setAttribute("aria-pressed", isList);
-  $("#tabOffers").setAttribute("aria-pressed", !isList);
-  isList ? showList() : showOffers();
+let coupons = [];
+function showCoupons() {
+  const today = new Date().toLocaleDateString("sv");
+  const shops = ["Lidl", "EDEKA", "Netto (Hund)", "Netto Marken-Discount", "Kaufland"];
+  $("#coupons").replaceChildren(...shops.map(name => {
+    const g = el("div", "group");
+    g.append(el("h2", "", name));
+    const mine = coupons.filter(c => c.shop === name && c.end >= today);
+    mine.forEach(c => {
+      const row = el("div", "item" + (c.value === "gratis" ? " free" : "")), info = el("div", "info");
+      info.append(el("div", "name", c.title), el("div", "sub", [c.note, "bis " + day(c.end)].filter(Boolean).join(" · ")));
+      row.append(el("div", "value", c.value), info);
+      g.append(row);
+    });
+    if (!mine.length) g.append(el("div", "sub", "Keine aktuellen Coupons eingetragen. Schau in die App."));
+    return g;
+  }));
+}
+
+function tab(which) {
+  const views = {offers: ["#tabOffers", showOffers], list: ["#tabList", showList], coupons: ["#tabCoupons", showCoupons]};
+  for (const [name, [button]] of Object.entries(views)) {
+    $("#" + name).hidden = name !== which;
+    $(button).setAttribute("aria-pressed", name === which);
+  }
+  $("#filters").hidden = which !== "offers";
+  views[which][1]();
   scrollTo(0, 0);
 }
 const refresh = () => { limit = 60; showOffers(); };
 
-$("#tabList").onclick = () => tab(true);
-$("#tabOffers").onclick = () => tab(false);
+$("#tabList").onclick = () => tab("list");
+$("#tabOffers").onclick = () => tab("offers");
+$("#tabCoupons").onclick = () => tab("coupons");
+fetch("coupons.json", {cache: "no-cache"}).then(r => r.json()).then(j => {
+  coupons = j;
+  if (!$("#coupons").hidden) showCoupons();
+});
 $("#search").oninput = refresh;
 $("#more").onclick = () => { limit += 60; showOffers(); };
 document.querySelectorAll("[data-flag]").forEach(b => b.onclick = () => {
