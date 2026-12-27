@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#d92d20">
+<title>Meine Angebote</title>
+<style>
+:root{--red:#d92d20;--bg:#f6f6f7;--card:#fff;--text:#1c1c1e;--muted:#6b6b73;--line:#e4e4e8;--green:#12813f}
+@media (prefers-color-scheme:dark){:root{--bg:#121214;--card:#1d1d20;--text:#f2f2f4;--muted:#a1a1aa;--line:#303036;--red:#ff5a4d;--green:#3fc977}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 system-ui,sans-serif;padding-bottom:40px}
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:calc(8px + env(safe-area-inset-top)) 12px 8px}
+h1{font-size:18px;margin:0 0 8px;display:flex;justify-content:space-between;align-items:baseline}
+h1 small{font-size:12px;font-weight:400;color:var(--muted)}
+input[type=search],input[type=text]{width:100%;padding:10px 14px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--text);font-size:16px}
+button{font:inherit;color:inherit;cursor:pointer}
+.row{display:flex;gap:6px;overflow-x:auto;margin-top:8px;scrollbar-width:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+.tabs .chip{text-align:center}
+main{padding:10px;max-width:1100px;margin:0 auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.pic{position:relative;aspect-ratio:1;background:#fff}
+.pic img{width:100%;height:100%;object-fit:contain}
+.add{position:absolute;right:8px;bottom:8px;width:40px;height:40px;border-radius:50%;border:1px solid #ccc;background:#fff;color:#111;font-size:22px;line-height:1}
+.add[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
+.tag{position:absolute;left:6px;top:6px;background:var(--red);color:#fff;border-radius:6px;padding:1px 7px;font-weight:700;font-size:13px}
+.info{padding:8px 10px 10px}
+.price{color:var(--red);font-weight:700;font-size:17px}
+.old{color:var(--muted);text-decoration:line-through;font-size:13px;margin-left:5px}
+.name{font-weight:600;margin-top:2px;overflow-wrap:anywhere}
+.sub{color:var(--muted);font-size:12px}
+.shop{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase}
+.group h2{font-size:15px;margin:16px 0 6px}
+.item{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:6px}
+.item input{width:26px;height:26px;flex:none;accent-color:var(--green)}
+.item img{width:56px;height:56px;object-fit:contain;background:#fff;border-radius:8px;flex:none}
+.item .info{flex:1;padding:0;min-width:0}
+.item.done{opacity:.55}.item.done .name{text-decoration:line-through}
+.del{border:0;background:none;color:var(--muted);font-size:22px;padding:8px}
+.wide{margin-top:12px;width:100%}
+.note{color:var(--muted);text-align:center;margin:24px 8px;font-size:13px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1>Meine Angebote <small id="stand"></small></h1>
+  <div class="tabs">
+    <button class="chip" id="tabOffers" aria-pressed="true">Angebote</button>
+    <button class="chip" id="tabList" aria-pressed="false">Meine Liste (<span id="count">0</span>)</button>
+  </div>
+  <div id="filters">
+    <input type="search" id="search" placeholder="Produkt suchen">
+    <div class="row" id="shops"></div>
+    <div class="row">
+      <button class="chip" data-flag="fav" aria-pressed="false">Für mich</button>
+      <button class="chip" data-flag="deal" aria-pressed="false">Sehr günstig (ab 40 %)</button>
+      <button class="chip" data-flag="food" aria-pressed="true">Nur Essen &amp; Trinken</button>
+    </div>
+  </div>
+</header>
+<main>
+  <section id="offers">
+    <div class="grid" id="grid"></div>
+    <button class="chip wide" id="more">Mehr anzeigen</button>
+  </section>
+  <section id="list" hidden>
+    <form id="own"><input type="text" id="ownName" placeholder="Eigenes Produkt hinzufügen + Enter" autocomplete="off"></form>
+    <div id="items"></div>
+    <button class="chip wide" id="clear">Gekaufte entfernen</button>
+  </section>
+  <p class="note">Angebote aus den Prospekten auf <a href="https://www.kaufda.de">kaufDA</a>, Raum Berlin 10318. Preise und Verfügbarkeit ohne Gewähr. Schweinefleisch wird anhand des Namens ausgeblendet: bitte trotzdem die Zutaten prüfen.</p>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const KEY = "meineListe";
+let data = {offers: [], shops: []}, shop = "", limit = 60;
+const flags = {fav: false, deal: false, food: true};
+let list = [];
+try { list = JSON.parse(localStorage.getItem(KEY)) || []; } catch {}
+
+const euro = v => v.toFixed(2).replace(".", ",") + " €";
+const day = s => s ? s.slice(8, 10) + "." + s.slice(5, 7) + "." : "";
+const el = (tag, cls, text) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text) e.textContent = text;
+  return e;
+};
+const picture = o => {
+  const i = el("img");
+  i.src = o.img; i.alt = o.name; i.loading = "lazy"; i.referrerPolicy = "no-referrer";
+  return i;
+};
+const save = () => {
+  localStorage.setItem(KEY, JSON.stringify(list));
+  $("#count").textContent = list.filter(x => !x.done).length;
+};
+
+function priceLine(o) {
+  const p = el("div");
+  p.append(el("span", "price", (o.from_price ? "ab " : "") + euro(o.price)));
+  if (o.old) p.append(el("span", "old", euro(o.old)));
+  return p;
+}
+
+function card(o) {
+  const c = el("article", "card"), pic = el("div", "pic"), info = el("div", "info");
+  const add = el("button", "add");
+  const paint = () => {
+    const on = list.some(x => x.id === o.id);
+    add.textContent = on ? "✓" : "+";
+    add.setAttribute("aria-pressed", on);
+    add.setAttribute("aria-label", (on ? "Von der Liste nehmen: " : "Auf die Liste: ") + o.name);
+  };
+  add.onclick = () => {
+    const i = list.findIndex(x => x.id === o.id);
+    i < 0 ? list.push({...o, done: false}) : list.splice(i, 1);
+    save(); paint();
+  };
+  paint();
+  pic.append(picture(o));
+  if (o.off >= 10) pic.append(el("span", "tag", "-" + o.off + " %"));
+  pic.append(add);
+  info.append(el("div", "shop", o.shop), priceLine(o), el("div", "name", [o.brand, o.name].filter(Boolean).join(" ")));
+  if (o.app) info.append(el("div", "sub", "Nur mit App" + (o.without_app ? ", sonst " + euro(o.without_app) : "")));
+  info.append(el("div", "sub", [o.unit, o.desc].filter(Boolean).join(" · ")));
+  info.append(el("div", "sub", day(o.start) + " – " + day(o.end)));
+  c.append(pic, info);
+  return c;
+}
+
+function showOffers() {
+  const q = $("#search").value.trim().toLowerCase();
+  const today = new Date().toLocaleDateString("sv");
+  const found = data.offers.filter(o =>
+    (!shop || o.shop === shop) &&
+    (!flags.fav || o.fav) &&
+    (!flags.deal || o.off >= 40) &&
+    (!flags.food || o.food) &&
+    (!o.end || o.end >= today) &&
+    (!q || (o.brand + " " + o.name + " " + o.desc).toLowerCase().includes(q)));
+  found.sort((a, b) => data.shops.indexOf(a.shop) - data.shops.indexOf(b.shop) || b.fav - a.fav || b.off - a.off);
+  $("#grid").replaceChildren(...found.slice(0, limit).map(card));
+  if (!found.length) $("#grid").append(el("p", "note", "Nichts gefunden."));
+  $("#more").hidden = found.length <= limit;
+  $("#more").textContent = "Mehr anzeigen (" + (found.length - limit) + ")";
+}
+
+function showList() {
+  const today = new Date().toLocaleDateString("sv");
+  const groups = [...data.shops, "Eigene"].map(name => {
+    const mine = list.filter(x => x.shop === name).sort((a, b) => a.done - b.done);
+    if (!mine.length) return null;
+    const g = el("div", "group");
+    g.append(el("h2", "", name));
+    mine.forEach(x => {
+      const row = el("label", "item" + (x.done ? " done" : "")), box = el("input"), info = el("div", "info"), del = el("button", "del", "×");
+      box.type = "checkbox"; box.checked = x.done;
+      box.onchange = () => { x.done = box.checked; save(); showList(); };
+      info.append(el("div", "name", [x.brand, x.name].filter(Boolean).join(" ")));
+      if (x.price != null) {
+        info.append(priceLine(x), el("div", "sub", x.end && x.end < today ? "Angebot abgelaufen" : (x.app ? "App-Preis, " : "") + "bis " + day(x.end)));
+      }
+      del.type = "button"; del.setAttribute("aria-label", "Löschen: " + x.name);
+      del.onclick = e => { e.preventDefault(); list.splice(list.indexOf(x), 1); save(); showList(); };
+      row.append(box);
+      if (x.img) row.append(picture(x));
+      row.append(info, del);
+      g.append(row);
+    });
+    return g;
+  }).filter(Boolean);
+  $("#items").replaceChildren(...groups);
+  if (!groups.length) $("#items").append(el("p", "note", "Noch nichts auf der Liste. Tippe bei einem Angebot auf +."));
+}
+
+function tab(isList) {
+  $("#list").hidden = !isList;
+  $("#offers").hidden = $("#filters").hidden = isList;
+  $("#tabList").setAttribute("aria-pressed", isList);
+  $("#tabOffers").setAttribute("aria-pressed", !isList);
+  isList ? showList() : showOffers();
+  scrollTo(0, 0);
+}
+const refresh = () => { limit = 60; showOffers(); };
+
+$("#tabList").onclick = () => tab(true);
+$("#tabOffers").onclick = () => tab(false);
+$("#search").oninput = refresh;
+$("#more").onclick = () => { limit += 60; showOffers(); };
+document.querySelectorAll("[data-flag]").forEach(b => b.onclick = () => {
+  const f = b.dataset.flag;
+  flags[f] = !flags[f];
+  b.setAttribute("aria-pressed", flags[f]);
+  refresh();
+});
+$("#own").onsubmit = e => {
+  e.preventDefault();
+  const name = $("#ownName").value.trim();
+  if (!name) return;
+  list.push({id: "own-" + Date.now(), shop: "Eigene", name, done: false});
+  $("#ownName").value = "";
+  save(); showList();
+};
+$("#clear").onclick = () => { list = list.filter(x => !x.done); save(); showList(); };
+
+save();
+fetch("offers.json", {cache: "no-cache"}).then(r => r.json()).then(j => {
+  data = j;
+  $("#stand").textContent = "Stand " + day(j.updated);
+  ["", ...j.shops].forEach(name => {
+    const b = el("button", "chip", name || "Alle Märkte");
+    b.setAttribute("aria-pressed", name === shop);
+    b.onclick = () => {
+      shop = name;
+      [...$("#shops").children].forEach(c => c.setAttribute("aria-pressed", c === b));
+      refresh();
+    };
+    $("#shops").append(b);
+  });
+  showOffers();
+}).catch(() => $("#grid").replaceChildren(el("p", "note", "Angebote konnten nicht geladen werden.")));
+</script>
+</body>
+</html>
