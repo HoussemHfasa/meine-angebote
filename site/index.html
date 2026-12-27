@@ -34,6 +34,8 @@ main{padding:10px;max-width:1100px;margin:0 auto}
 .old{color:var(--muted);text-decoration:line-through;font-size:13px;margin-left:5px}
 .name{font-weight:600;margin-top:2px;overflow-wrap:anywhere}
 .sub{color:var(--muted);font-size:12px}
+.good{color:var(--green);font-size:12px;font-weight:700}
+.warn{font-size:12px;font-weight:600}
 .shop{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase}
 .group h2{font-size:15px;margin:16px 0 6px}
 .item{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:6px}
@@ -59,7 +61,7 @@ main{padding:10px;max-width:1100px;margin:0 auto}
     <div class="row" id="shops"></div>
     <div class="row">
       <button class="chip" data-flag="fav" aria-pressed="false">Für mich</button>
-      <button class="chip" data-flag="deal" aria-pressed="false">Sehr günstig (ab 40 %)</button>
+      <button class="chip" data-flag="deal" aria-pressed="false">Sehr günstig (verglichen)</button>
       <button class="chip" data-flag="food" aria-pressed="true">Nur Essen &amp; Trinken</button>
     </div>
   </div>
@@ -74,6 +76,7 @@ main{padding:10px;max-width:1100px;margin:0 auto}
     <div id="items"></div>
     <button class="chip wide" id="clear">Gekaufte entfernen</button>
   </section>
+  <p class="note">„Sehr günstig“: Preis pro kg oder Liter mindestens 30 % unter dem mittleren Angebotspreis ähnlicher Produkte, auch aus den Prospekten von Aldi Nord, Penny und REWE. Ähnlich heißt nicht gleich: Qualität und Sorte selbst prüfen.</p>
   <p class="note">Angebote aus den Prospekten auf <a href="https://www.kaufda.de">kaufDA</a>, Raum Berlin 10318. Preise und Verfügbarkeit ohne Gewähr. Schweinefleisch wird anhand des Namens ausgeblendet: bitte trotzdem die Zutaten prüfen.</p>
 </main>
 <script>
@@ -129,6 +132,10 @@ function card(o) {
   pic.append(add);
   info.append(el("div", "shop", o.shop), priceLine(o), el("div", "name", [o.brand, o.name].filter(Boolean).join(" ")));
   if (o.app) info.append(el("div", "sub", "Nur mit App" + (o.without_app ? ", sonst " + euro(o.without_app) : "")));
+  if (o.cheap) info.append(el("div", "good", o.cheap + " % billiger als ähnliche Angebote"));
+  if (o.vs) info.append(el("div", "warn", o.vs.same
+    ? "Gleiches Produkt billiger: " + o.vs.shop + " " + euro(o.vs.price)
+    : "Ähnlich billiger: " + o.vs.shop + ", " + o.vs.name + " (" + euro(o.vs.per) + "/" + o.vs.unit + ")"));
   info.append(el("div", "sub", [o.unit, o.desc].filter(Boolean).join(" · ")));
   info.append(el("div", "sub", day(o.start) + " – " + day(o.end)));
   c.append(pic, info);
@@ -141,11 +148,11 @@ function showOffers() {
   const found = data.offers.filter(o =>
     (!shop || o.shop === shop) &&
     (!flags.fav || o.fav) &&
-    (!flags.deal || o.off >= 40) &&
+    (!flags.deal || o.cheap) &&
     (!flags.food || o.food) &&
     (!o.end || o.end >= today) &&
     (!q || (o.brand + " " + o.name + " " + o.desc).toLowerCase().includes(q)));
-  found.sort((a, b) => data.shops.indexOf(a.shop) - data.shops.indexOf(b.shop) || b.fav - a.fav || b.off - a.off);
+  found.sort((a, b) => data.shops.indexOf(a.shop) - data.shops.indexOf(b.shop) || (flags.deal ? b.cheap - a.cheap : b.fav - a.fav || b.off - a.off));
   $("#grid").replaceChildren(...found.slice(0, limit).map(card));
   if (!found.length) $("#grid").append(el("p", "note", "Nichts gefunden."));
   $("#more").hidden = found.length <= limit;

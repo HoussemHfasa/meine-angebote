@@ -3,6 +3,7 @@ import datetime as dt
 import json
 import pathlib
 import re
+import statistics
 import sys
 import time
 import urllib.request
@@ -15,6 +16,9 @@ SHOPS = [  # order = priority
     ("Netto Marken-Discount", "Netto-Marken-Discount"),
     ("Kaufland", "Kaufland"),
 ]
+# Leaflets that are only used to compare prices; their offers are not listed.
+COMPARE_ONLY = [("Aldi Nord", "Aldi-Nord"), ("Penny", "Penny-Markt"), ("REWE", "REWE")]
+CHEAP = 0.7  # "very cheap": price per kg/litre at most 70 % of the middle price of its kind
 UUID = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
 
 # Products bought often. Matched against name and brand.
@@ -72,6 +76,76 @@ def local_day(stamp, hours):
     return (moment + dt.timedelta(hours=hours)).date().isoformat()
 
 
+def per_unit(deals):
+    """Lowest price per kg, litre or wash load among the offer's deals, as (price, unit)."""
+    found = []
+    for deal in deals:
+        if deal.get("type") not in ("SALES_PRICE", "SPECIAL_PRICE"):
+            continue
+        match = re.search(r"(\d*)\s*(kg|g|ml|l|WA)\b\s*=\s*(\d+(?:[.,]\d+)?)",
+                          deal.get("priceByBaseUnit") or "", re.I)
+        if match:
+            amount, unit, price = int(match[1] or 1), match[2].lower(), float(match[3].replace(",", "."))
+            if unit in ("g", "ml"):
+                price, unit = price * 1000 / amount, "kg" if unit == "g" else "l"
+            elif amount > 1:
+                price /= amount
+            if price > 0:
+                found.append((round(price, 2), unit))
+    return min(found) if found else None
+
+
+def kind(product):
+    """The narrowest food or drink category, ignoring brand and season trees."""
+    names = [c.get("name") for c in product.get("categoryPaths") or []]
+    if len(names) > 3 and names[2] in ("Lebensmittel", "Getränke") and "marken" not in names[3].lower():
+        return names[-1]
+    return None
+
+
+def compare(offers):
+    """Mark very cheap offers and name a cheaper one of the same kind."""
+    kinds, same = {}, {}
+    # Branded products often have no category: take it from the end of a word in
+    # the name ("Alpenfrischkäse" is a "Frischkäse").
+    known = sorted({o["kind"] for o in offers if o["kind"] and len(o["kind"]) >= 4}, key=len, reverse=True)
+    for offer in offers:
+        if not offer["kind"] and offer["food"]:
+            words = re.findall(r"\w+", offer["name"].lower())
+            offer["kind"] = next((k for k in known if any(w.endswith(k.lower()) for w in words)), None)
+        if offer["per"]:
+            unit = offer["per"][1]
+            if offer["kind"]:
+                kinds.setdefault((offer["kind"], unit), []).append(offer)
+        if offer["brand"]:
+            same.setdefault(f'{offer["brand"]} {offer["name"]}'.lower(), []).append(offer)
+    for offer in offers:
+        offer["cheap"], offer["vs"] = 0, None
+        unit = offer["per"][1] if offer["per"] else None
+        group = kinds.get((offer["kind"], unit), [])
+        if len(group) >= 4 and len({o["shop"] for o in group}) >= 2:
+            middle = statistics.median(o["per"][0] for o in group)
+            price = offer["per"][0]
+            if price <= CHEAP * middle:
+                offer["cheap"] = round(100 - 100 * price / middle)
+        # The same product (brand and name) for less in another shop.
+        twins = [o for o in same.get(f'{offer["brand"]} {offer["name"]}'.lower(), [])
+                 if o["shop"] != offer["shop"]]
+        if offer["per"]:
+            twins = [o for o in twins if o["per"] and o["per"][1] == unit and o["per"][0] < offer["per"][0] * 0.95]
+        else:
+            twins = [o for o in twins if o["price"] < offer["price"] * 0.95]
+        if twins:
+            best = min(twins, key=lambda o: o["per"][0] if o["per"] else o["price"])
+            offer["vs"] = {"shop": best["shop"], "price": best["price"], "same": True}
+            offer["cheap"] = 0
+        elif not offer["cheap"] and len(group) >= 4:
+            best = min(group, key=lambda o: o["per"][0])
+            if best["shop"] != offer["shop"] and best["per"][0] <= CHEAP * offer["per"][0]:
+                offer["vs"] = {"shop": best["shop"], "per": best["per"][0], "unit": unit,
+                               "name": f'{best["brand"]} {best["name"]}'.strip()}
+
+
 def parse(content, shop):
     products = content.get("products") or []
     deals = {}
@@ -110,6 +184,8 @@ def parse(content, shop):
         "old": old_price,
         "off": round(100 - 100 * best["min"] / old_price) if old_price else 0,
         "unit": best.get("priceByBaseUnit") or "",
+        "per": per_unit(content.get("deals") or []),
+        "kind": kind(first),
         "start": local_day(validity["startDate"], 2) if validity.get("startDate") else "",
         "end": local_day(validity["endDate"], 1) if validity.get("endDate") else "",
         "food": "Lebensmittel und Getränke" in categories,
@@ -122,7 +198,7 @@ def main():
     # On Sunday show the week that starts tomorrow.
     day = (today + dt.timedelta(days=1 if today.weekday() == 6 else 0)).isoformat()
     offers, counts = {}, {}
-    for shop, slug in SHOPS:
+    for shop, slug in SHOPS + COMPARE_ONLY:
         for brochure in brochures(slug, day):
             url = (f"https://content-viewer-be.kaufda.de/v1/brochures/{brochure}/pages"
                    f"?partner=kaufda_web&brochureKey=&lat={LAT}&lng={LNG}")
@@ -133,13 +209,20 @@ def main():
                         offers[offer["id"]] = offer
         counts[shop] = sum(o["shop"] == shop for o in offers.values())
     print(day, counts)
-    if sum(1 for n in counts.values() if n) < 3:
+    everything = list(offers.values())
+    compare(everything)
+    ours = {shop for shop, _ in SHOPS}
+    # One card per product when a leaflet shows the same offer twice.
+    listed = list({(o["shop"], o["brand"], o["name"], o["price"]): o
+                   for o in everything if o["shop"] in ours}.values())
+    print("very cheap:", sum(bool(o["cheap"]) for o in listed))
+    if sum(1 for shop, _ in SHOPS if counts[shop]) < 3:
         sys.exit("Too few shops returned offers; keeping the last published page.")
     out = pathlib.Path(__file__).parent / "site" / "offers.json"
     out.write_text(json.dumps({
         "updated": today.isoformat(),
         "shops": [shop for shop, _ in SHOPS],
-        "offers": list(offers.values()),
+        "offers": [{k: v for k, v in o.items() if k not in ("per", "kind")} for o in listed],
     }, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 
