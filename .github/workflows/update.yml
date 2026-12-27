@@ -35,3 +35,7 @@ jobs:
       - run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/update.yml/enable"
         env:
           GH_TOKEN: ${{ github.token }}
+      # A free Supabase project pauses after a week without requests.
+      - run: >-
+          curl -fsS -X POST https://ykhbcbinjuvpycoscorc.supabase.co/rest/v1/rpc/ping
+          -H "apikey: sb_publishable_HBGHSeI-x9ROnZ8qMj-t4Q_41lAW6Rt" -H "Content-Type: application/json" -d "{}"

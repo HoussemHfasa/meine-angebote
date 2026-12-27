@@ -77,6 +77,7 @@ main{padding:10px;max-width:1100px;margin:0 auto}
   </section>
   <section id="list" hidden>
     <form id="own"><input type="text" id="ownName" placeholder="Eigenes Produkt hinzufügen + Enter" autocomplete="off"></form>
+    <div class="sub" id="sync"></div>
     <div id="items"></div>
     <button class="chip wide" id="clear">Gekaufte entfernen</button>
   </section>
@@ -89,8 +90,16 @@ const $ = s => document.querySelector(s);
 const KEY = "meineListe";
 let data = {offers: [], shops: []}, shop = "", limit = 60;
 const flags = {fav: true, deal: false, food: true};
-let list = [];
+let list = [], gone = {};   // gone: id -> time of deletion
 try { list = JSON.parse(localStorage.getItem(KEY)) || []; } catch {}
+try { gone = JSON.parse(localStorage.getItem(KEY + "Gone")) || {}; } catch {}
+
+// Sync between devices: only for those opened once with the private #sync=... link.
+const SYNC_URL = "https://ykhbcbinjuvpycoscorc.supabase.co/rest/v1/rpc/sync_list";
+const SYNC_KEY = "sb_publishable_HBGHSeI-x9ROnZ8qMj-t4Q_41lAW6Rt";   // public by design
+const code = (location.hash.match(/sync=([\w-]+)/) || [])[1] || localStorage.getItem("syncCode");
+if (code) localStorage.setItem("syncCode", code);
+let syncing = false, again = false, timer;
 
 const euro = v => v.toFixed(2).replace(".", ",") + " €";
 const day = s => s ? s.slice(8, 10) + "." + s.slice(5, 7) + "." : "";
@@ -105,10 +114,62 @@ const picture = o => {
   i.src = o.img; i.alt = o.name; i.loading = "lazy"; i.referrerPolicy = "no-referrer";
   return i;
 };
-const save = () => {
+const store = () => {
   localStorage.setItem(KEY, JSON.stringify(list));
+  localStorage.setItem(KEY + "Gone", JSON.stringify(gone));
   $("#count").textContent = list.filter(x => !x.done).length;
 };
+const save = () => {
+  store();
+  clearTimeout(timer);
+  timer = setTimeout(sync, 400);
+};
+const addItem = x => { delete gone[x.id]; list.push({...x, done: false, t: Date.now(), added: Date.now()}); };
+const removeItem = x => { list.splice(list.indexOf(x), 1); gone[x.id] = Date.now(); };
+
+// One entry per id; for each the newer change wins.
+const snapshot = () => Object.fromEntries([
+  ...Object.entries(gone).map(([id, t]) => [id, {gone: true, t}]),
+  ...list.map(x => [x.id, {...x, t: x.t || 1}])]);
+
+function merge(remote) {
+  const mine = snapshot(), before = JSON.stringify([list, gone]);
+  for (const [id, r] of Object.entries(remote)) {
+    if (mine[id] && r.t < mine[id].t) continue;
+    const i = list.findIndex(x => x.id === id);
+    if (r.gone) {
+      if (i >= 0) list.splice(i, 1);
+      gone[id] = r.t;
+    } else {
+      delete gone[id];
+      i < 0 ? list.push(r) : list[i] = r;
+    }
+  }
+  list.sort((a, b) => (a.added || 0) - (b.added || 0));
+  return JSON.stringify([list, gone]) !== before;
+}
+
+const status = text => $("#sync").textContent = text;
+async function sync() {
+  if (!code) return status("Nur auf diesem Gerät gespeichert.");
+  if (syncing) return again = true;
+  syncing = true;
+  try {
+    const r = await fetch(SYNC_URL, {method: "POST", headers: {apikey: SYNC_KEY, "Content-Type": "application/json"},
+      body: JSON.stringify({p_code: code, p_items: snapshot()})});
+    if (!r.ok) throw new Error(r.status);
+    if (merge(await r.json())) {
+      store();
+      if (!$("#list").hidden) showList();
+      else if (!$("#offers").hidden && data.offers.length) showOffers();
+    }
+    status("Synchronisiert ✓ " + new Date().toLocaleTimeString("de", {hour: "2-digit", minute: "2-digit"}));
+  } catch {
+    status("Gerade nicht synchronisiert. Wird erneut versucht.");
+  }
+  syncing = false;
+  if (again) { again = false; sync(); }
+}
 
 function priceLine(o) {
   const p = el("div");
@@ -137,7 +198,7 @@ function card(o) {
   };
   add.onclick = () => {
     const i = list.findIndex(x => x.id === o.id);
-    i < 0 ? list.push({...o, done: false}) : list.splice(i, 1);
+    i < 0 ? addItem(o) : removeItem(list[i]);
     save(); paint();
   };
   paint();
@@ -185,13 +246,13 @@ function showList() {
     mine.forEach(x => {
       const row = el("label", "item" + (x.done ? " done" : "")), box = el("input"), info = el("div", "info"), del = el("button", "del", "×");
       box.type = "checkbox"; box.checked = x.done;
-      box.onchange = () => { x.done = box.checked; save(); showList(); };
+      box.onchange = () => { x.done = box.checked; x.t = Date.now(); save(); showList(); };
       info.append(el("div", "name", [x.brand, x.name].filter(Boolean).join(" ")));
       if (x.price != null) {
         info.append(priceLine(x), el("div", "sub", x.end && x.end < today ? "Angebot abgelaufen" : (x.app ? "App-Preis, " : "") + "bis " + day(x.end)));
       }
       del.type = "button"; del.setAttribute("aria-label", "Löschen: " + x.name);
-      del.onclick = e => { e.preventDefault(); list.splice(list.indexOf(x), 1); save(); showList(); };
+      del.onclick = e => { e.preventDefault(); removeItem(x); save(); showList(); };
       const coupon = couponLine(x);
       if (coupon) info.append(coupon);
       row.append(box);
@@ -259,13 +320,17 @@ $("#own").onsubmit = e => {
   e.preventDefault();
   const name = $("#ownName").value.trim();
   if (!name) return;
-  list.push({id: "own-" + Date.now(), shop: "Eigene", name, done: false});
+  addItem({id: "own-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6), shop: "Eigene", name});
   $("#ownName").value = "";
   save(); showList();
 };
-$("#clear").onclick = () => { list = list.filter(x => !x.done); save(); showList(); };
+$("#clear").onclick = () => { list.filter(x => x.done).forEach(removeItem); save(); showList(); };
 
-save();
+store();
+sync();
+setInterval(() => { if (!document.hidden) sync(); }, 8000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) sync(); });
+addEventListener("hashchange", () => location.reload());
 fetch("offers.json", {cache: "no-cache"}).then(r => r.json()).then(j => {
   data = j;
   $("#stand").textContent = "Stand " + day(j.updated);
