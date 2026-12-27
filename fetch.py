@@ -165,10 +165,10 @@ def compare(offers):
         if offer["per"]:
             twins = [o for o in twins if o["per"] and o["per"][1] == unit and o["per"][0] < offer["per"][0] * 0.95]
         else:
-            twins = [o for o in twins if o["price"] < offer["price"] * 0.95]
+            twins = [o for o in twins if o["price"] / o["qty"] < offer["price"] / offer["qty"] * 0.95]
         if twins:
-            best = min(twins, key=lambda o: o["per"][0] if o["per"] else o["price"])
-            offer["vs"] = {"shop": best["shop"], "price": best["price"], "same": True}
+            best = min(twins, key=lambda o: o["per"][0] if o["per"] else o["price"] / o["qty"])
+            offer["vs"] = {"shop": best["shop"], "price": best["price"], "qty": best["qty"], "same": True}
             offer["cheap"] = 0
         elif not offer["cheap"] and len(group) >= 4:
             best = min(group, key=lambda o: o["per"][0])
@@ -199,6 +199,16 @@ def parse(content, shop):
     if app and sale and not old:
         old = sale
     old_price = old["min"] if old and old["min"] > best["min"] else None
+    # What the price is for: "3 für", "je kg", online only.
+    terms = " ".join(c.get("other") or "" for c in best.get("conditions") or [])
+    multi = re.search(r"\b(\d+)\s*für\b", terms, re.I)
+    qty = int(multi[1]) if multi else 1
+    single = None
+    if qty > 1:
+        regular = [d["min"] for d in content.get("deals") or []
+                   if d.get("type") in ("REGULAR_PRICE", "RECOMMENDED_RETAIL_PRICE") and d.get("min")]
+        old_price = max(regular) if regular and max(regular) > best["min"] else None
+        single = min(regular) if regular and min(regular) < best["min"] else None
     categories = [c.get("name") for c in first.get("categoryPaths") or []]
     validity = (content.get("publicationProfiles") or [{}])[0].get("validity") or {}
     return {
@@ -209,7 +219,10 @@ def parse(content, shop):
         "desc": desc[:160],
         "img": content["image"],
         "price": best["min"],
-        "from_price": best["max"] != best["min"],
+        "from_price": best["max"] != best["min"] or terms.strip().lower() == "ab",
+        "qty": qty,
+        "single": single,
+        "cond": "je kg" if "je kg" in terms.lower() else "nur online" if "nur online" in terms.lower() else "",
         "app": bool(app),
         "without_app": sale["min"] if app and sale else None,
         "old": old_price,

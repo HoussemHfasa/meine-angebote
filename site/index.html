@@ -171,10 +171,14 @@ async function sync() {
   if (again) { again = false; sync(); }
 }
 
-function priceLine(o) {
+const amount = o => (o.qty > 1 ? o.qty + " für " : "") + euro(o.price);
+function priceLine(item) {
+  const o = data.offers.find(d => d.id === item.id) || item;   // list entries: use current data
   const p = el("div");
-  p.append(el("span", "price", (o.from_price ? "ab " : "") + euro(o.price)));
+  p.append(el("span", "price", (o.from_price ? "ab " : "") + amount(o) + (o.cond === "je kg" ? " / kg" : "")));
   if (o.old) p.append(el("span", "old", euro(o.old)));
+  if (o.single) p.append(el("div", "sub", "Einzeln " + euro(o.single)));
+  if (o.cond === "nur online") p.append(el("div", "sub", "Nur online"));
   return p;
 }
 
@@ -211,7 +215,7 @@ function card(o) {
   if (o.app) info.append(el("div", "sub", "Nur mit App" + (o.without_app ? ", sonst " + euro(o.without_app) : "")));
   if (o.cheap) info.append(el("div", "good", o.cheap + " % billiger als ähnliche Angebote"));
   if (o.vs) info.append(el("div", "warn", o.vs.same
-    ? "Gleiches Produkt billiger: " + o.vs.shop + " " + euro(o.vs.price)
+    ? "Gleiches Produkt billiger: " + o.vs.shop + " " + amount(o.vs)
     : "Ähnlich billiger: " + o.vs.shop + ", " + o.vs.name + " (" + euro(o.vs.per) + "/" + o.vs.unit + ")"));
   info.append(el("div", "sub", [o.unit, o.desc].filter(Boolean).join(" · ")));
   info.append(el("div", "sub", day(o.start) + " – " + day(o.end)));
