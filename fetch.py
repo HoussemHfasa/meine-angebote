@@ -37,9 +37,11 @@ FAVOURITES = re.compile(
     r"\beier\b(?!.?(likör|nudeln|salat|spätzle))|tomatenmark|kichererbsen|kidney.?bohnen|"
     r"hähnchen.?(brust|mini|innen)|thunfisch.?steak|\bbaguettes?\b|baguette parisienne|"
     r"ciabatta|pita|wraps|blätterteig|cr[eè]me fra[iî]che|buko|philadelphia|"
-    r"lay.?s (classic|gesalzen)", re.I)
+    r"lay.?s (classic|gesalzen)|mozzarella|pizzateig|rinder.?hack|schokobrötchen|"
+    r"bauern.?gurken|gewürzgurken|cornichons|"
+    r"(zott|protein|griechisch\w*)\W.{0,15}jog(h)?urt", re.I)
 # Words that show a match is a different product.
-NOT_FAVOURITE = re.compile(r"plombir|quarkcreme|mortadella|bunte eier", re.I)
+NOT_FAVOURITE = re.compile(r"plombir|quarkcreme|mortadella|bunte eier|\bpizza\b|salami|eiscreme|sticks|cheestrings|käsezopf", re.I)
 # Soft drinks: these brands, only in bottles of 1 litre or more.
 DRINKS = re.compile(r"7.?up|pepsi|coca.?cola|schwip", re.I)
 # "1 l = 1.43" is a price per litre, not a bottle size.
